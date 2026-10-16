@@ -1,4 +1,4 @@
-# 🛒 SQL-Based Funnel & Retention Analysis
+#  SQL-Based Funnel & Retention Analysis
 ### *End-to-End Product Analytics, dbt-Style Data Modeling, & Growth Strategy using GA4 BigQuery*
 
 [![CI](https://github.com/saumyadeepgain/funnel-retention-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/saumyadeepgain/funnel-retention-analysis/actions)
