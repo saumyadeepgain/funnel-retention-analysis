@@ -45,11 +45,11 @@ class DataEngine:
             device.operating_system AS operating_system,
             traffic_source.medium AS traffic_medium,
             traffic_source.source AS traffic_source,
-            -- Unnesting key event parameters using list comprehension / subqueries
-            (SELECT param.value.int_value FROM UNNEST(event_params) AS t(param) WHERE param.key = 'ga_session_id') AS session_id,
-            (SELECT param.value.string_value FROM UNNEST(event_params) AS t(param) WHERE param.key = 'page_title') AS page_title,
-            (SELECT param.value.double_value FROM UNNEST(event_params) AS t(param) WHERE param.key = 'value') AS event_value,
-            (SELECT param.value.int_value FROM UNNEST(event_params) AS t(param) WHERE param.key = 'page_load_time_ms') AS page_load_time_ms
+            -- Each key occurs once per sample event. Read in-row to avoid cross joins.
+            list_filter(event_params, param -> param.key = 'ga_session_id')[1].value.int_value AS session_id,
+            list_filter(event_params, param -> param.key = 'page_title')[1].value.string_value AS page_title,
+            list_filter(event_params, param -> param.key = 'value')[1].value.double_value AS event_value,
+            list_filter(event_params, param -> param.key = 'page_load_time_ms')[1].value.int_value AS page_load_time_ms
         FROM raw_ga4_events;
         """)
 

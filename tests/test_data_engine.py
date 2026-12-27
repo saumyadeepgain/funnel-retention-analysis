@@ -97,3 +97,28 @@ def test_revenue_uses_acquisition_month_only(engine):
     assert not positive.empty
     assert positive["revenue_retention_rate"].to_numpy() == pytest.approx(1.0)
     assert result.loc[result.cohort_initial_revenue == 0, "revenue_retention_rate"].isna().all()
+
+
+def test_demo_parameters_are_unique_per_event(engine):
+    # In-row extraction assumes at most one value per parameter key.
+    duplicates = engine.query("""
+        SELECT count(*) AS n FROM raw_ga4_events
+        WHERE len(event_params) <> len(list_distinct(list_transform(event_params, p -> p.key)))
+    """)
+    assert duplicates.iloc[0, 0] == 0
+
+
+def test_cartscope_aggregates_match_source(engine):
+    rows = engine.query("""
+        SELECT device_category,
+            count(DISTINCT user_pseudo_id) FILTER (WHERE has_viewed = 1),
+            count(DISTINCT user_pseudo_id) FILTER (WHERE has_added_to_cart = 1),
+            count(DISTINCT user_pseudo_id) FILTER (WHERE has_checkout = 1),
+            count(DISTINCT user_pseudo_id) FILTER (WHERE has_purchased = 1)
+        FROM int_funnel_stages GROUP BY device_category ORDER BY device_category
+    """)
+    assert list(rows.itertuples(index=False, name=None)) == [
+        ("desktop", 5247, 3272, 2228, 1217),
+        ("mobile", 9025, 5598, 2320, 1054),
+        ("tablet", 728, 433, 245, 104),
+    ]

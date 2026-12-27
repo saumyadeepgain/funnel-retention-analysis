@@ -79,7 +79,7 @@ st.markdown("""
 # --- SIDEBAR FILTERS ---
 st.sidebar.title("🛠️ Analytics Controls")
 st.sidebar.markdown("**Sample data** · Simulated GA4 events")
-st.sidebar.caption("The device filter applies to the overview. Cohorts and device comparisons use the full sample.")
+st.sidebar.caption("The filter applies to the overview and segment charts. Cohorts use all devices. Diagnostics compare mobile with desktop.")
 
 devices = st.sidebar.multiselect(
     "Filter by Device Category",
@@ -94,7 +94,7 @@ device_filter_sql = "', '".join(d for d in ("desktop", "mobile", "tablet") if d 
 # --- HEADER ---
 st.title("🛒 E-Commerce Funnel & Cohort Retention Analysis")
 st.markdown("""
-*An interactive product analytics suite diagnosing checkout friction, segment disparities, and cohort lifecycle decay.*
+Explore the simulated store, then [plan a checkout test in Cartscope](https://saumyadeep-gain.onrender.com/cartscope.html).
 """)
 
 # --- LOAD SUMMARY METRICS ---
@@ -204,8 +204,8 @@ with tab1:
         st.markdown("### 🔍 Executive Key Takeaways")
         st.markdown(f"""
         - **Top of Funnel Health**: **{carts/visitors:.1%}** of visitors add an item to the cart ({carts:,} users), signaling strong initial product interest and discovery.
-        - **The Core Bottleneck**: Between *Add to Cart* and *Begin Checkout*, **{1 - cart_to_checkout:.1%} of cart adders drop off**.
-        - **Downstream Efficiency**: Once a user begins checkout, **{buyers/checkouts:.1%}** complete the purchase.
+        - Between *Add to Cart* and *Begin Checkout*, **{1 - cart_to_checkout:.1%} of cart adders drop off**.
+        - Once a user begins checkout, **{buyers/checkouts:.1%}** complete the purchase.
         - **Users to investigate** — {carts - checkouts:,} added an item without reaching checkout during the sample period.
         """)
 

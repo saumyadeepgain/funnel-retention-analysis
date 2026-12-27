@@ -1,5 +1,11 @@
 # Where does mobile checkout lose shoppers?
 
+[Open Cartscope](https://saumyadeep-gain.onrender.com/cartscope.html) · [Launch Python dashboard](https://funnel-sgain.onrender.com) · [Project portfolio](https://saumyadeep-gain.onrender.com/)
+
+For a store you manage, use [the GA4 export query](https://github.com/saumyadeepgain/feature-prioritization-engine/blob/main/web/ga4.sql) to get device counts in BigQuery. Import the result into Cartscope to compare steps and size a test. That export requires a strict event sequence. The walkthrough below counts users reaching each stage.
+
+The hosted Python demo uses sample data and may take a minute or two to wake up.
+
 **41.4% of mobile cart users started checkout, compared with 68.1% on desktop.** This SQL case study tracks 15,000 visitors through a simulated shop and follows each acquisition cohort over time.
 
 [Dashboard](dashboard/app.py) · [DuckDB models](sql/data_engine.py) · [Analysis notebook](notebooks/funnel_retention_analysis.ipynb) · [Tests](tests)
