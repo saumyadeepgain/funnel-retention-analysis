@@ -23,6 +23,9 @@ class DataEngine:
     def __init__(self):
         self.parquet_path = get_parquet_path()
         self.con = duckdb.connect(database=":memory:")
+        if os.getenv("PUBLIC_DEMO") == "1":
+            self.con.execute("SET threads=1")
+            self.con.execute("SET memory_limit='190MB'")
         self._init_duckdb()
 
     def _init_duckdb(self):

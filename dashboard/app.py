@@ -19,7 +19,18 @@ PROJECT_ROOT = os.path.abspath(os.path.join(APP_DIR, ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from sql.data_engine import query
+from sql.data_engine import DataEngine
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def query(sql):
+    """Cache only queries over the read-only, bundled demonstration dataset."""
+    engine = DataEngine()
+    try:
+        return engine.query(sql)
+    finally:
+        engine.con.close()
+
 
 st.set_page_config(
     page_title="GA4 Funnel & Retention Intelligence",
@@ -67,8 +78,8 @@ st.markdown("""
 
 # --- SIDEBAR FILTERS ---
 st.sidebar.title("🛠️ Analytics Controls")
-st.sidebar.markdown("**Data Source**: `simulated GA4 events Marts`")
-st.sidebar.success("🟢 Engine Active: Local DuckDB")
+st.sidebar.markdown("**Sample data** · Simulated GA4 events")
+st.sidebar.caption("The device filter applies to the overview. Cohorts and device comparisons use the full sample.")
 
 devices = st.sidebar.multiselect(
     "Filter by Device Category",
@@ -78,7 +89,7 @@ devices = st.sidebar.multiselect(
 if not devices:
     devices = ["mobile", "desktop", "tablet"]
 
-device_filter_sql = "', '".join(devices)
+device_filter_sql = "', '".join(d for d in ("desktop", "mobile", "tablet") if d in devices)
 
 # --- HEADER ---
 st.title("🛒 E-Commerce Funnel & Cohort Retention Analysis")
