@@ -18,15 +18,15 @@ cells = []
 
 # Title & Overview
 cells.append(nbf.v4.new_markdown_cell("""# 🛒 E-Commerce Funnel & Cohort Retention Analysis
-### *SQL-Based Product Analytics & Growth Modeling with GA4 BigQuery Data*
+### *SQL-Based Product Analytics & Growth Modeling with simulated GA4 events*
 
 ---
 
 ## 🎯 Executive Summary & Objectives
 As a Product Manager or Growth Analytics Lead, understanding **where users drop off in the conversion funnel** and **how user cohorts retain over time** is foundational to driving revenue growth. 
 
-This project demonstrates a production-grade analytics workflow:
-1. **Modern Data Modeling (dbt-style)**: Modular SQL queries transforming raw Google Analytics 4 (GA4) export events (`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`) through Staging, Intermediate, and Marts layers.
+The analysis uses a synthetic GA4 sample.
+1. **Modern Data Modeling (dbt-style)**: Modular SQL queries transforming local GA4-style events through Staging, Intermediate, and Marts layers.
 2. **Advanced SQL Techniques**: Array unnesting (`UNNEST`), window functions (`ROW_NUMBER`, `LAG`, `LEAD`), self-joins, date bucketing, and conditional aggregation.
 3. **Exploratory Data Analysis**: Validating data completeness, event volume, user engagement depth, and channel distributions (Visuals 1–4).
 4. **Core Funnel Analysis**: Multi-dimensional funnel drop-offs, stage conversion rates, device and traffic segmentation, and time-to-convert distributions (Visuals 5–10).
@@ -386,60 +386,13 @@ Retention is the single most critical driver of customer lifetime value (LTV). H
 
 # Query for cohort retention
 cells.append(nbf.v4.new_code_cell("""df_cohort_data = query(\"\"\"
-WITH first_touch AS (
-    SELECT 
-        user_pseudo_id, 
-        MIN(strftime(event_time, '%Y-%m')) AS cohort_month,
-        SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS m0_revenue
-    FROM stg_ga4__events
-    GROUP BY 1
-),
-monthly_activity AS (
-    SELECT 
-        user_pseudo_id, 
-        strftime(event_time, '%Y-%m') AS activity_month,
-        SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS monthly_revenue
-    FROM stg_ga4__events
-    GROUP BY 1, 2
-),
-cohort_sizes AS (
-    SELECT 
-        cohort_month, 
-        COUNT(DISTINCT user_pseudo_id) AS cohort_size,
-        SUM(m0_revenue) AS initial_rev
-    FROM first_touch
-    GROUP BY 1
-),
-joined AS (
-    SELECT 
-        f.cohort_month,
-        s.cohort_size,
-        s.initial_rev,
-        a.activity_month,
-        COUNT(DISTINCT a.user_pseudo_id) AS active_users,
-        SUM(a.monthly_revenue) AS active_rev
-    FROM first_touch f
-    JOIN monthly_activity a ON f.user_pseudo_id = a.user_pseudo_id
-    JOIN cohort_sizes s ON f.cohort_month = s.cohort_month
-    GROUP BY 1, 2, 3, 4
-)
-SELECT 
-    cohort_month,
-    cohort_size,
-    activity_month,
-    active_users,
-    active_users * 1.0 / cohort_size AS user_retention_rate,
-    CASE WHEN initial_rev > 0 THEN active_rev * 1.0 / initial_rev ELSE 0 END AS revenue_retention_rate
-FROM joined
-WHERE cohort_month >= '2024-01' AND cohort_month <= '2024-06'
-ORDER BY cohort_month, activity_month;
+SELECT strftime(cohort_month, '%Y-%m') AS cohort_month,
+           cohort_size, month_number, user_retention_rate, revenue_retention_rate
+    FROM fct_cohort_retention
+    ORDER BY cohort_month, month_number
 \"\"\")
 
-# Calculate Month Number (M0, M1, ...)
-c_months = sorted(df_cohort_data["cohort_month"].unique())
-m_map = {m: i for i, m in enumerate(c_months)}
-df_cohort_data["month_number"] = df_cohort_data.apply(lambda r: m_map.get(r["activity_month"], 0) - m_map.get(r["cohort_month"], 0), axis=1)
-df_cohort_data = df_cohort_data[df_cohort_data["month_number"] >= 0]
+
 """))
 
 # Chart 11: Cohort Retention Heatmap
@@ -534,7 +487,7 @@ fig14.show()
 
 # Chart 15: Revenue Retention Heatmap
 cells.append(nbf.v4.new_markdown_cell("""### Visual 15: Cohort Revenue Retention Heatmap (Net Revenue Retention Proxy)
-**Portfolio Differentiator**: Measures retained spend over time. Repeat purchasers spend higher on average, maintaining ~38-42% revenue retention despite user drop-off.
+Each cell divides cohort revenue for that month by revenue in the acquisition month. The ratio can exceed 100%.
 """))
 
 cells.append(nbf.v4.new_code_cell("""rev_pivot = df_cohort_data.pivot_table(
@@ -554,7 +507,7 @@ fig15.show()
 # SECTION D: STATISTICAL RIGOR
 cells.append(nbf.v4.new_markdown_cell("""---
 ## SECTION D: Statistical Rigor & Hypothesis Testing
-A great PM moves beyond eyeballing charts. Here we compute Wilson Score 95% confidence intervals and run a Chi-Square test of independence to prove the mobile checkout leak is statistically significant.
+Check the simulated difference in cart-to-checkout rates using a chi-square test. This comparison cannot identify a cause.
 """))
 
 # Chart 16 & 17: Confidence Intervals and Chi-Square Test
@@ -718,25 +671,14 @@ fig20.show()
 cells.append(nbf.v4.new_markdown_cell("""---
 ## SECTION F: Product Management Synthesis & A/B Testing Blueprint
 
-### 1. The 4-Step Results Synthesis
-1. **Overall Conversion Rate**: The end-to-end purchase conversion rate from product view is **14.8%** (2,375 buyers across 15,000 visitors).
-2. **Biggest Drop-off Stage**: The single largest friction point in the purchase funnel is **Add to Cart → Begin Checkout**, where **51.5% of all users drop off**.
-3. **Segment Breakdown (Why It Happens)**: When segmented by device, **mobile users suffer a 58.6% drop-off at checkout** (only 41.4% proceed), compared to just **31.9% drop-off on desktop** (68.1% proceed). A Chi-Square test confirms this 26.7-point disparity is statistically significant ($\chi^2 = 598.4, p < 0.0001$).
-4. **Diagnostic Confirmation**: Latency analysis reveals mobile checkout screens load **2.8x slower** (3,850ms on mobile vs. 1,350ms on desktop), and cart abandonment spikes on orders over $140 where unexpected shipping fees appear on mobile viewports.
+### Mobile cart experiment
 
----
+In the sample, 2,320 of 5,598 mobile cart users start checkout, compared with 2,228 of
+3,272 on desktop. The generator sets different probabilities for each device.
 
-### 2. "If I Were the PM..." Blueprint
-
-- **Observation**: Mobile users exhibit high initial intent (5,598 mobile users added items to cart), but abandon at the checkout transition at nearly double the rate of desktop users.
-- **Hypothesis**: The mobile checkout flow introduces excessive cognitive friction and performance degradation: forced account creation steps, non-sticky CTAs on small screens, and mobile checkout page load latency exceeding 3.5 seconds.
-- **Recommendation (A/B Test Specification)**:
-  - **Variant B (Frictionless Mobile Checkout)**:
-    1. Introduce a **1-Click Guest Checkout** with Google Pay / Apple Pay integration.
-    2. Add a persistent **Sticky "Proceed to Checkout" Footer** on the cart screen.
-    3. Implement asset prefetching to reduce mobile checkout latency below 1.5 seconds.
-  - **Primary Metric**: Mobile Cart-to-Checkout Conversion Rate.
-  - **Sample Size & Duration**: Utilizing the sample-size methodology from my *A/B Test Simulator* portfolio project (80% statistical power, $\alpha = 0.05$, baseline 41.4%, MDE = +5% absolute), a sample size of **1,550 mobile cart adders per variant** is required, completing in **14 days**.
+A proposed test would show shipping estimates earlier to a randomly assigned group
+of mobile cart users. Track checkout starts within 24 hours, purchases and revenue
+per eligible user. Measure actual traffic and baseline rates before sizing the test.
 """))
 
 nb.cells = cells
@@ -753,7 +695,7 @@ print("Executing notebook end-to-end via ExecutePreprocessor...")
 with open(nb_path, "r", encoding="utf-8") as f:
     nb_to_run = nbf.read(f, as_version=4)
 
-ep = ExecutePreprocessor(timeout=180, kernel_name="funnel-env")
+ep = ExecutePreprocessor(timeout=180, kernel_name="python3")
 ep.preprocess(nb_to_run, {"metadata": {"path": os.path.dirname(nb_path)}})
 
 with open(nb_path, "w", encoding="utf-8") as f:

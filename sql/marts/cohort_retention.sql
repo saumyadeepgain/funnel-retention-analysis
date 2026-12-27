@@ -10,8 +10,7 @@
 WITH first_touch AS (
     SELECT 
         user_pseudo_id, 
-        MIN(DATE_TRUNC(event_time, MONTH)) AS cohort_month,
-        SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS m0_revenue
+        MIN(DATE_TRUNC(DATE(event_time), MONTH)) AS cohort_month
     FROM `your_project.analytics_staging.stg_ga4__events`
     GROUP BY 1
 ),
@@ -19,7 +18,7 @@ WITH first_touch AS (
 monthly_activity AS (
     SELECT 
         user_pseudo_id, 
-        DATE_TRUNC(event_time, MONTH) AS activity_month,
+        DATE_TRUNC(DATE(event_time), MONTH) AS activity_month,
         COUNT(DISTINCT session_id) AS active_sessions,
         SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS monthly_revenue
     FROM `your_project.analytics_staging.stg_ga4__events`
@@ -28,10 +27,12 @@ monthly_activity AS (
 
 cohort_sizes AS (
     SELECT 
-        cohort_month, 
-        COUNT(DISTINCT user_pseudo_id) AS cohort_size,
-        SUM(m0_revenue) AS cohort_initial_revenue
-    FROM first_touch
+        f.cohort_month,
+        COUNT(*) AS cohort_size,
+        SUM(a.monthly_revenue) AS cohort_initial_revenue
+    FROM first_touch f
+    JOIN monthly_activity a ON a.user_pseudo_id = f.user_pseudo_id
+        AND a.activity_month = f.cohort_month
     GROUP BY 1
 )
 
@@ -46,7 +47,7 @@ SELECT
     -- User retention rate
     SAFE_DIVIDE(COUNT(DISTINCT a.user_pseudo_id), s.cohort_size) AS user_retention_rate,
     
-    -- Revenue retention rate (NDR proxy)
+    -- Revenue retention rate
     SAFE_DIVIDE(SUM(a.monthly_revenue), NULLIF(s.cohort_initial_revenue, 0)) AS revenue_retention_rate
 
 FROM first_touch f

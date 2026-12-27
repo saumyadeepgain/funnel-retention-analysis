@@ -161,59 +161,11 @@ def export_device_funnel():
 def export_cohort_heatmaps():
     print("Exporting 3 & 4. User and Revenue Retention Heatmaps...")
     df = query("""
-    WITH first_touch AS (
-        SELECT 
-            user_pseudo_id, 
-            MIN(strftime(event_time, '%Y-%m')) AS cohort_month,
-            SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS m0_revenue
-        FROM stg_ga4__events
-        GROUP BY 1
-    ),
-    monthly_activity AS (
-        SELECT 
-            user_pseudo_id, 
-            strftime(event_time, '%Y-%m') AS activity_month,
-            SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS monthly_revenue
-        FROM stg_ga4__events
-        GROUP BY 1, 2
-    ),
-    cohort_sizes AS (
-        SELECT 
-            cohort_month, 
-            COUNT(DISTINCT user_pseudo_id) AS cohort_size,
-            SUM(m0_revenue) AS initial_rev
-        FROM first_touch
-        GROUP BY 1
-    ),
-    joined AS (
-        SELECT 
-            f.cohort_month,
-            s.cohort_size,
-            s.initial_rev,
-            a.activity_month,
-            COUNT(DISTINCT a.user_pseudo_id) AS active_users,
-            SUM(a.monthly_revenue) AS active_rev
-        FROM first_touch f
-        JOIN monthly_activity a ON f.user_pseudo_id = a.user_pseudo_id
-        JOIN cohort_sizes s ON f.cohort_month = s.cohort_month
-        GROUP BY 1, 2, 3, 4
-    )
-    SELECT 
-        cohort_month,
-        cohort_size,
-        activity_month,
-        active_users,
-        active_users * 1.0 / cohort_size AS user_retention_rate,
-        CASE WHEN initial_rev > 0 THEN active_rev * 1.0 / initial_rev ELSE 0 END AS revenue_retention_rate
-    FROM joined
-    WHERE cohort_month >= '2024-01' AND cohort_month <= '2024-06'
-    ORDER BY cohort_month, activity_month;
+    SELECT strftime(cohort_month, '%Y-%m') AS cohort_month,
+           month_number, user_retention_rate, revenue_retention_rate
+    FROM fct_cohort_retention
+    ORDER BY cohort_month, month_number
     """)
-
-    cohort_months = sorted(df["cohort_month"].unique())
-    month_map = {m: i for i, m in enumerate(cohort_months)}
-    df["month_number"] = df.apply(lambda r: month_map.get(r["activity_month"], 0) - month_map.get(r["cohort_month"], 0), axis=1)
-    df = df[df["month_number"] >= 0]
 
     # 1. User retention
     user_pivot = df.pivot_table(index="cohort_month", columns="month_number", values="user_retention_rate", aggfunc="mean")
@@ -232,7 +184,7 @@ def export_cohort_heatmaps():
     fig, ax = plt.subplots(figsize=(9, 5), dpi=300)
     sns.heatmap(rev_pivot, annot=True, fmt=".1%", cmap="YlGnBu", cbar=True, ax=ax,
                 linewidths=1, linecolor=CARD_BG, annot_kws={"size": 10, "weight": "bold"})
-    ax.set_title("Monthly Cohort Revenue Retention Heatmap (NDR Proxy)", fontsize=14, fontweight="bold", pad=15)
+    ax.set_title("Monthly Cohort Revenue Retention Heatmap", fontsize=14, fontweight="bold", pad=15)
     ax.set_xlabel("Months Since First Acquisition (M+)", labelpad=10)
     ax.set_ylabel("Acquisition Cohort", labelpad=10)
     plt.tight_layout()

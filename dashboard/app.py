@@ -1,7 +1,7 @@
 """
 dashboard/app.py
 Production-grade, interactive Streamlit Analytics Dashboard for E-Commerce Funnel & Cohort Retention.
-Connects directly to the SQL Data Marts via the dual-mode data engine.
+Connects directly to the SQL Data Marts via the local DuckDB engine.
 """
 
 import sys
@@ -67,8 +67,8 @@ st.markdown("""
 
 # --- SIDEBAR FILTERS ---
 st.sidebar.title("🛠️ Analytics Controls")
-st.sidebar.markdown("**Data Source**: `GA4 BigQuery Data Marts`")
-st.sidebar.success("🟢 Engine Active: DuckDB / BigQuery")
+st.sidebar.markdown("**Data Source**: `simulated GA4 events Marts`")
+st.sidebar.success("🟢 Engine Active: Local DuckDB")
 
 devices = st.sidebar.multiselect(
     "Filter by Device Category",
@@ -128,7 +128,7 @@ with c2:
     <div class="metric-card">
         <div class="metric-title">Cart → Checkout</div>
         <div class="metric-value">{cart_to_checkout:.1%}</div>
-        <div class="metric-delta-neg">⚠️ Biggest Leak Stage</div>
+        <div class="metric-delta-neg">Unique checkout starters / cart users</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -144,7 +144,7 @@ with c3:
 with c4:
     st.markdown(f"""
     <div class="metric-card">
-        <div class="metric-title">Average Order Value</div>
+        <div class="metric-title">Revenue per Buyer</div>
         <div class="metric-value">${aov:.2f}</div>
         <div class="metric-delta-pos">Per Completed Buyer</div>
     </div>
@@ -155,7 +155,7 @@ with c5:
     <div class="metric-card">
         <div class="metric-title">Gross Revenue</div>
         <div class="metric-value">${revenue:,.0f}</div>
-        <div class="metric-delta-pos">{buyers:,} Total Orders</div>
+        <div class="metric-delta-pos">{buyers:,} Unique Buyers</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -193,9 +193,9 @@ with tab1:
         st.markdown("### 🔍 Executive Key Takeaways")
         st.markdown(f"""
         - **Top of Funnel Health**: **{carts/visitors:.1%}** of visitors add an item to the cart ({carts:,} users), signaling strong initial product interest and discovery.
-        - **The Core Bottleneck**: Between *Add to Cart* and *Begin Checkout*, **{1 - cart_to_checkout:.1%} of cart adders drop off**. This stage accounts for **over 60% of all lost revenue opportunities**.
-        - **Downstream Efficiency**: Once a user begins checkout, **{buyers/checkouts:.1%}** complete the purchase, indicating payment processing is relatively stable.
-        - **Total Lost Cart Value**: Estimated **${(carts - checkouts) * aov:,.0f}** in potential pipeline abandoned before checkout initialization.
+        - **The Core Bottleneck**: Between *Add to Cart* and *Begin Checkout*, **{1 - cart_to_checkout:.1%} of cart adders drop off**.
+        - **Downstream Efficiency**: Once a user begins checkout, **{buyers/checkouts:.1%}** complete the purchase.
+        - **Users to investigate** — {carts - checkouts:,} added an item without reaching checkout during the sample period.
         """)
 
 # --- TAB 2: SEGMENTATION ---
@@ -261,64 +261,17 @@ with tab3:
     st.subheader("3. Cohort Retention Analytics")
     retention_mode = st.radio(
         "Select Retention Metric:",
-        ["User Retention Rate (%)", "Revenue Retention Rate (%) (NDR Proxy)"],
+        ["User Retention Rate (%)", "Revenue Retention Rate (%)"],
         horizontal=True
     )
 
+    st.caption("All devices. Revenue is indexed to the first calendar month of each cohort.")
     df_cohort = query("""
-    WITH first_touch AS (
-        SELECT 
-            user_pseudo_id, 
-            MIN(strftime(event_time, '%Y-%m')) AS cohort_month,
-            SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS m0_revenue
-        FROM stg_ga4__events
-        GROUP BY 1
-    ),
-    monthly_activity AS (
-        SELECT 
-            user_pseudo_id, 
-            strftime(event_time, '%Y-%m') AS activity_month,
-            SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS monthly_revenue
-        FROM stg_ga4__events
-        GROUP BY 1, 2
-    ),
-    cohort_sizes AS (
-        SELECT 
-            cohort_month, 
-            COUNT(DISTINCT user_pseudo_id) AS cohort_size,
-            SUM(m0_revenue) AS initial_rev
-        FROM first_touch
-        GROUP BY 1
-    ),
-    joined AS (
-        SELECT 
-            f.cohort_month,
-            s.cohort_size,
-            s.initial_rev,
-            a.activity_month,
-            COUNT(DISTINCT a.user_pseudo_id) AS active_users,
-            SUM(a.monthly_revenue) AS active_rev
-        FROM first_touch f
-        JOIN monthly_activity a ON f.user_pseudo_id = a.user_pseudo_id
-        JOIN cohort_sizes s ON f.cohort_month = s.cohort_month
-        GROUP BY 1, 2, 3, 4
-    )
-    SELECT 
-        cohort_month,
-        cohort_size,
-        activity_month,
-        active_users,
-        active_users * 1.0 / cohort_size AS user_retention_rate,
-        CASE WHEN initial_rev > 0 THEN active_rev * 1.0 / initial_rev ELSE 0 END AS revenue_retention_rate
-    FROM joined
-    WHERE cohort_month >= '2024-01' AND cohort_month <= '2024-06'
-    ORDER BY cohort_month, activity_month;
+    SELECT strftime(cohort_month, '%Y-%m') AS cohort_month,
+           month_number, user_retention_rate, revenue_retention_rate
+    FROM fct_cohort_retention
+    ORDER BY cohort_month, month_number
     """)
-
-    cohort_months = sorted(df_cohort["cohort_month"].unique())
-    month_map = {m: i for i, m in enumerate(cohort_months)}
-    df_cohort["month_number"] = df_cohort.apply(lambda r: month_map.get(r["activity_month"], 0) - month_map.get(r["cohort_month"], 0), axis=1)
-    df_cohort = df_cohort[df_cohort["month_number"] >= 0]
 
     val_col = "user_retention_rate" if (retention_mode is not None and "User" in str(retention_mode)) else "revenue_retention_rate"
     cmap = "Blues" if (retention_mode is not None and "User" in str(retention_mode)) else "Greens"
@@ -408,31 +361,24 @@ with tab4:
 # --- TAB 5: PM BLUEPRINT ---
 with tab5:
     st.subheader("5. Product Strategy & A/B Testing Blueprint")
+    rates = df_test.set_index("device_category")
+    conversion = rates["checkout_starters"] / rates["cart_adders"]
+    gap = conversion.desktop - conversion.mobile
+    st.info(
+        f"Among users who added to cart, {conversion.mobile:.1%} began checkout on mobile "
+        f"and {conversion.desktop:.1%} on desktop. The gap is {gap * 100:.1f} percentage points."
+    )
+    st.caption("This comparison uses both devices across the full simulation. "
+               "The generator sets different conversion probabilities for each device.")
     st.markdown("""
-    ### 📋 Executive PM Synthesis (Observation → Hypothesis → Recommendation)
-    """)
-    
-    st.info("""
-    **Observation**:
-    Mobile visitors represent 60% of top-of-funnel traffic and demonstrate healthy intent (~62% add items to cart).
-    However, mobile conversion collapses between Cart and Checkout at **41.4%**, compared to **68.1% on desktop** — a **26.7 percentage point deficit** confirmed via Chi-Square testing ($p < 0.0001$).
-    """)
+    #### Test a single change
+    Show the shipping estimate on the mobile cart page. Assign eligible users once,
+    keep their assignment across visits and leave the control experience unchanged.
 
-    st.warning("""
-    **Hypothesis**:
-    The mobile checkout abandonment is driven by two measurable friction points:
-    1. **Page Load Latency**: Mobile checkout screens load in **3.85s vs. 1.35s** on desktop, exceeding the Google Core Web Vitals threshold and causing bounce.
-    2. **Form Friction & Surprise Shipping**: High-value mobile carts (> $140) abandon at disproportionate rates when shipping costs are revealed only after tedious multi-step form entry.
-    """)
+    - **Primary metric** — users starting checkout within 24 hours of adding to cart.
+    - **Guardrails** — purchases per eligible user, page latency and revenue per eligible user.
+    - **Before launch** — verify exposure logging and choose a minimum meaningful lift.
+      Size the test using measured traffic and baseline conversion.
 
-    st.success("""
-    **Recommendation (A/B Test Design)**:
-    - **Control (A)**: Current 4-step mobile checkout requiring email registration before shipping estimate.
-    - **Variant (B - Frictionless Flow)**:
-      1. **1-Click Express Checkout**: Apple Pay / Google Pay / Shop Pay sticky button.
-      2. **Upfront Transparent Shipping**: Free shipping progress bar on the cart screen.
-      3. **Edge Asset Prefetching**: Preload checkout assets on cart view to drop latency under 1.5s.
-    - **Sample Size Requirement**: Using standard parameters ($\alpha = 0.05, \text{Power} = 0.80$, baseline 41.4%, MDE = +5% absolute), we need **1,550 mobile cart adders per variant**.
-    - **Expected Test Duration**: **14 days** at current traffic volumes.
-    - **Projected ARR Impact**: A 5% lift in mobile checkout conversion translates to **+$385,000 in annualized GMV**.
+    This simulated comparison cannot establish why customers abandon a cart.
     """)

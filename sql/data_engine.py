@@ -1,9 +1,4 @@
-"""
-sql/data_engine.py
-Dual-mode analytics query engine:
-1. Live BigQuery mode: queries `bigquery-public-data.ga4_obfuscated_sample_ecommerce` if GCP credentials are set.
-2. Local High-Fidelity mode: executes standard SQL models via DuckDB against `data/ga4_sample_events.parquet`.
-"""
+"""DuckDB views over the local GA4-style Parquet sample."""
 
 import os
 import duckdb
@@ -31,7 +26,7 @@ class DataEngine:
         self._init_duckdb()
 
     def _init_duckdb(self):
-        normalized_path = self.parquet_path.replace("\\", "/")
+        normalized_path = self.parquet_path.replace("\\", "/").replace("'", "''")
         # Create raw events view
         self.con.execute(f"CREATE OR REPLACE VIEW raw_ga4_events AS SELECT * FROM read_parquet('{normalized_path}')")
 
@@ -135,8 +130,7 @@ class DataEngine:
         WITH first_touch AS (
             SELECT 
                 user_pseudo_id, 
-                date_trunc('month', MIN(event_time)) AS cohort_month,
-                SUM(CASE WHEN event_name = 'purchase' THEN COALESCE(event_value, 0) ELSE 0 END) AS m0_revenue
+                date_trunc('month', MIN(event_time)) AS cohort_month
             FROM stg_ga4__events
             GROUP BY user_pseudo_id
         ),
@@ -151,11 +145,13 @@ class DataEngine:
         ),
         cohort_sizes AS (
             SELECT 
-                cohort_month, 
-                COUNT(DISTINCT user_pseudo_id) AS cohort_size,
-                SUM(m0_revenue) AS cohort_initial_revenue
-            FROM first_touch
-            GROUP BY cohort_month
+                f.cohort_month,
+                COUNT(*) AS cohort_size,
+                SUM(a.monthly_revenue) AS cohort_initial_revenue
+            FROM first_touch f
+            JOIN monthly_activity a ON a.user_pseudo_id = f.user_pseudo_id
+                AND a.activity_month = f.cohort_month
+            GROUP BY f.cohort_month
         )
         SELECT 
             f.cohort_month,

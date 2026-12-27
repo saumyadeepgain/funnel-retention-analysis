@@ -85,3 +85,15 @@ def test_fct_funnel_diagnostics(engine):
     outcomes = set(df["cart_outcome"])
     assert "Abandoned" in outcomes
     assert "Completed" in outcomes
+
+
+def test_revenue_uses_acquisition_month_only(engine):
+    # A cohort can earn more later. A lifetime denominator would make M0 < 1.
+    result = engine.query("""
+        SELECT cohort_initial_revenue, retained_revenue, revenue_retention_rate
+        FROM fct_cohort_retention WHERE month_number = 0
+    """)
+    positive = result.query("cohort_initial_revenue > 0")
+    assert not positive.empty
+    assert positive["revenue_retention_rate"].to_numpy() == pytest.approx(1.0)
+    assert result.loc[result.cohort_initial_revenue == 0, "revenue_retention_rate"].isna().all()
