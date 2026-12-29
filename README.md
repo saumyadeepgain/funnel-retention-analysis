@@ -58,3 +58,8 @@ print(query("""
 ```
 
 The [BigQuery staging SQL](sql/staging/stg_ga4__events.sql) and [mart templates](sql/marts) show a separate path for adapting a GA4 export. They require a cloud project and updated table names. The dashboard reads the local file only.
+
+
+## Ordered funnel QA (optional)
+
+The [ordered funnel QA add-on](qa/README.md) checks a separate same-session, strictly timestamp-ordered, mature cohort definition. It exports Cartscope-compatible aggregate CSV and reports duplicate, ambiguous, immature and cross-session events. The supplied fixture is synthetic; this does not change the historical sample figures or demonstrate store uplift.

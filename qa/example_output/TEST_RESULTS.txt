@@ -1,0 +1,24 @@
+test_adversarial_fixture_exact_counts (test_ordered_funnel_qa.OrderedFunnelTests.test_adversarial_fixture_exact_counts) ... ok
+test_ambiguous_first_view_excluded (test_ordered_funnel_qa.OrderedFunnelTests.test_ambiguous_first_view_excluded) ... ok
+test_cli_writes_only_aggregate_outputs (test_ordered_funnel_qa.OrderedFunnelTests.test_cli_writes_only_aggregate_outputs) ... ok
+test_cohort_boundary_is_half_open_and_first_enrolled_view_not_lifetime (test_ordered_funnel_qa.OrderedFunnelTests.test_cohort_boundary_is_half_open_and_first_enrolled_view_not_lifetime) ... ok
+test_cross_session_not_credited_even_for_same_user (test_ordered_funnel_qa.OrderedFunnelTests.test_cross_session_not_credited_even_for_same_user) ... ok
+test_earlier_wrong_stage_does_not_block_a_later_valid_chain (test_ordered_funnel_qa.OrderedFunnelTests.test_earlier_wrong_stage_does_not_block_a_later_valid_chain) ... ok
+test_empty_mature_cohort_has_header_and_clear_report (test_ordered_funnel_qa.OrderedFunnelTests.test_empty_mature_cohort_has_header_and_clear_report) ... ok
+test_equal_timestamp_rejected_but_later_event_can_complete_stage (test_ordered_funnel_qa.OrderedFunnelTests.test_equal_timestamp_rejected_but_later_event_can_complete_stage) ... ok
+test_exact_horizon_end_excludes_event (test_ordered_funnel_qa.OrderedFunnelTests.test_exact_horizon_end_excludes_event) ... ok
+test_explicit_observation_coverage_can_admit_earlier_immature_user (test_ordered_funnel_qa.OrderedFunnelTests.test_explicit_observation_coverage_can_admit_earlier_immature_user) ... ok
+test_header_and_datetime_input_validation (test_ordered_funnel_qa.OrderedFunnelTests.test_header_and_datetime_input_validation) ... ok
+test_invalid_interval_and_horizon_rejected (test_ordered_funnel_qa.OrderedFunnelTests.test_invalid_interval_and_horizon_rejected) ... ok
+test_later_view_does_not_change_anchor_session_or_device (test_ordered_funnel_qa.OrderedFunnelTests.test_later_view_does_not_change_anchor_session_or_device) ... ok
+test_maturity_boundary_inclusive_observation_end_exclusive (test_ordered_funnel_qa.OrderedFunnelTests.test_maturity_boundary_inclusive_observation_end_exclusive) ... ok
+test_out_of_order_purchase_stops_at_checkout (test_ordered_funnel_qa.OrderedFunnelTests.test_out_of_order_purchase_stops_at_checkout) ... ok
+test_output_is_an_aggregate_with_monotonic_stages (test_ordered_funnel_qa.OrderedFunnelTests.test_output_is_an_aggregate_with_monotonic_stages) ... ok
+test_reversed_input_and_duplicate_events_do_not_change_counts (test_ordered_funnel_qa.OrderedFunnelTests.test_reversed_input_and_duplicate_events_do_not_change_counts) ... ok
+test_same_session_id_for_different_users_is_not_joined (test_ordered_funnel_qa.OrderedFunnelTests.test_same_session_id_for_different_users_is_not_joined) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.012s
+
+OK
+Wrote ordered aggregate CSV, QA JSON and local HTML report.

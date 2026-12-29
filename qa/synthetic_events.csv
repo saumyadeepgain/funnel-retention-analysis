@@ -1,0 +1,45 @@
+user_pseudo_id,session_id,event_time,event_name,device_category
+fixture-01,s1,2026-01-01T08:00:00Z,view_item,mobile
+fixture-01,s1,2026-01-01T08:03:00Z,add_to_cart,mobile
+fixture-01,s1,2026-01-01T08:03:00Z,add_to_cart,mobile
+fixture-01,s1,2026-01-01T08:05:00Z,begin_checkout,mobile
+fixture-01,s1,2026-01-01T08:06:00Z,purchase,mobile
+fixture-02,s1,2026-01-01T09:00:00Z,view_item,mobile
+fixture-02,s2,2026-01-01T09:15:00Z,add_to_cart,desktop
+fixture-02,s2,2026-01-01T09:17:00Z,begin_checkout,desktop
+fixture-02,s2,2026-01-01T09:20:00Z,purchase,desktop
+fixture-03,s1,2026-01-01T10:00:00Z,view_item,mobile
+fixture-03,s1,2026-01-01T10:10:00Z,begin_checkout,mobile
+fixture-03,s1,2026-01-01T10:15:00Z,add_to_cart,mobile
+fixture-03,s1,2026-01-01T10:20:00Z,purchase,mobile
+fixture-04,s1,2026-01-01T11:00:00Z,view_item,desktop
+fixture-04,s1,2026-01-01T11:00:00Z,add_to_cart,desktop
+fixture-04,s1,2026-01-01T11:02:00Z,add_to_cart,desktop
+fixture-04,s1,2026-01-01T11:02:00Z,begin_checkout,desktop
+fixture-04,s1,2026-01-01T11:03:00Z,begin_checkout,desktop
+fixture-04,s1,2026-01-01T11:05:00Z,purchase,desktop
+fixture-05,s1,2026-01-02T18:00:00Z,view_item,desktop
+fixture-05,s1,2026-01-02T18:03:00Z,add_to_cart,desktop
+fixture-06,s1,2026-01-01T12:00:00Z,view_item,tablet
+fixture-06,s1,2026-01-02T12:00:00Z,add_to_cart,tablet
+fixture-07,s1,2026-01-01T13:00:00Z,view_item,mobile
+fixture-07,s2,2026-01-01T13:00:00Z,view_item,desktop
+fixture-08,,2026-01-01T14:00:00Z,view_item,other
+,s2,2026-01-01T14:00:00Z,view_item,other
+fixture-09,s1,2026-01-01T15:00:00Z,view_item,desktop
+fixture-09,s2,2026-01-01T15:05:00Z,view_item,mobile
+fixture-09,s2,2026-01-01T15:10:00Z,add_to_cart,mobile
+fixture-09,s2,2026-01-01T15:15:00Z,begin_checkout,mobile
+fixture-09,s2,2026-01-01T15:18:00Z,purchase,mobile
+fixture-10,s1,2026-01-01T16:00:00Z,view_item,tablet
+fixture-10,s1,2026-01-01T16:05:00Z,add_to_cart,tablet
+fixture-10,s1,2026-01-01T16:06:00Z,begin_checkout,tablet
+fixture-10,s1,2026-01-01T16:06:00Z,purchase,tablet
+fixture-11,s1,2025-12-31T23:59:00Z,view_item,desktop
+fixture-11,s2,2026-01-01T17:00:00Z,view_item,desktop
+fixture-12,s1,2026-01-03T00:00:00Z,view_item,mobile
+fixture-13,s1,2026-01-01T18:00:00Z,page_view,tablet
+fixture-14,s1,2026-01-01T19:00:00Z,view_item,smart tv
+fixture-14,s1,2026-01-01T19:01:00Z,add_to_cart,smart tv
+fixture-14,s1,2026-01-01T19:02:00Z,begin_checkout,smart tv
+fixture-15,s1,2026-01-01T20:00:00Z,purchase,desktop
