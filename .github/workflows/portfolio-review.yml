@@ -1,0 +1,22 @@
+name: Portfolio review evidence checks
+on:
+  push:
+    branches: ['portfolio/refinement-2026-12-30']
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run bounded synthetic checks
+        run: python -m unittest discover -s tests -p test_ordered_funnel_qa.py -v
