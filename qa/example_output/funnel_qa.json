@@ -1,0 +1,114 @@
+{
+  "method": "First enrolled product view; distinct mature users; strict same-session sequence.",
+  "cohort_start_inclusive": "2026-01-01T00:00:00Z",
+  "cohort_end_exclusive": "2026-01-03T00:00:00Z",
+  "observation_end_exclusive": "2026-01-03T00:00:00Z",
+  "horizon_hours": 24,
+  "counts": {
+    "Mobile": {
+      "visitors": 3,
+      "carts": 2,
+      "checkouts": 1,
+      "purchases": 1
+    },
+    "Desktop": {
+      "visitors": 3,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 1
+    },
+    "Tablet": {
+      "visitors": 2,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 0
+    },
+    "Other": {
+      "visitors": 1,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 0
+    }
+  },
+  "same_session_presence_only": {
+    "Mobile": {
+      "visitors": 3,
+      "carts": 2,
+      "checkouts": 2,
+      "purchases": 2
+    },
+    "Desktop": {
+      "visitors": 3,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 1
+    },
+    "Tablet": {
+      "visitors": 2,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 1
+    },
+    "Other": {
+      "visitors": 1,
+      "carts": 1,
+      "checkouts": 1,
+      "purchases": 0
+    }
+  },
+  "presence_not_ordered": {
+    "Mobile": {
+      "visitors": 0,
+      "carts": 0,
+      "checkouts": 1,
+      "purchases": 1
+    },
+    "Desktop": {
+      "visitors": 0,
+      "carts": 0,
+      "checkouts": 0,
+      "purchases": 0
+    },
+    "Tablet": {
+      "visitors": 0,
+      "carts": 0,
+      "checkouts": 0,
+      "purchases": 1
+    },
+    "Other": {
+      "visitors": 0,
+      "carts": 0,
+      "checkouts": 0,
+      "purchases": 0
+    }
+  },
+  "total_ordered": {
+    "visitors": 9,
+    "carts": 5,
+    "checkouts": 4,
+    "purchases": 2
+  },
+  "cartscope_import_ready": true,
+  "total_presence_only": {
+    "visitors": 9,
+    "carts": 5,
+    "checkouts": 5,
+    "purchases": 4
+  },
+  "qa": {
+    "input_rows": 44,
+    "duplicate_rows": 1,
+    "missing_identity_rows": 2,
+    "unrelated_rows": 1,
+    "unique_funnel_rows": 40,
+    "rows_at_or_after_observation_end": 1,
+    "users_without_enrolled_view": 1,
+    "ambiguous_first_view_users": 1,
+    "immature_first_view_users": 1,
+    "mature_users": 9,
+    "later_other_session_events": 6,
+    "progression_events_tied_with_anchor": 1,
+    "mature_users_with_later_other_session_event": 2
+  },
+  "synthetic_fixture": true
+}

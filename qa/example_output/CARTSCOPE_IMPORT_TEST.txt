@@ -1,0 +1,1 @@
+PASS existing Cartscope importer accepted strict-funnel fixture and computed 9/5/4/2
