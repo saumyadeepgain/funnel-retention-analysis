@@ -36,12 +36,18 @@ st.set_page_config(
     page_title="GA4 Funnel & Retention Intelligence",
     page_icon="🛒",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 # Custom CSS for dark theme aesthetic
 st.markdown("""
 <style>
+    @media (max-width: 640px) {
+        [data-testid="stMainBlockContainer"] { padding-top: 4.5rem; }
+        [data-testid="stMain"] h1 { font-size: 1.75rem; line-height: 1.18; }
+        [data-testid="stMain"] h2 { font-size: 1.45rem; }
+    }
+
     .metric-card {
         background: #161b22;
         border: 1px solid #30363d;
@@ -93,6 +99,7 @@ device_filter_sql = "', '".join(d for d in ("desktop", "mobile", "tablet") if d 
 
 # --- HEADER ---
 st.title("🛒 E-Commerce Funnel & Cohort Retention Analysis")
+st.caption("[← Portfolio](https://saumyadeep-gain.onrender.com/#work) · Open the sidebar to filter by device.")
 st.markdown("""
 Explore the simulated store, then [plan a checkout test in Cartscope](https://saumyadeep-gain.onrender.com/cartscope.html).
 """)
